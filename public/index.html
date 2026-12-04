@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Listado de Productos</title>
+  <style>
+    body {
+      font-family: Arial, Helvetica, sans-serif;
+      margin: 30px;
+      background-color: #ffffff;
+      color: #222222;
+    }
+
+    h1 {
+      font-size: 22px;
+      margin-bottom: 5px;
+    }
+
+    p {
+      margin-top: 0;
+      margin-bottom: 20px;
+      color: #555555;
+      font-size: 14px;
+    }
+
+    #error {
+      display: none;
+      color: #a94442;
+      background-color: #f2dede;
+      border: 1px solid #ebccd1;
+      padding: 10px;
+      margin-bottom: 15px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 14px;
+    }
+
+    th, td {
+      border: 1px solid #cccccc;
+      padding: 8px 10px;
+      text-align: left;
+    }
+
+    thead th {
+      background-color: #eeeeee;
+      font-weight: bold;
+    }
+
+    tbody tr:nth-child(even) {
+      background-color: #f9f9f9;
+    }
+
+    .num {
+      text-align: right;
+    }
+
+    .centro {
+      text-align: center;
+    }
+  </style>
+</head>
+<body>
+  <h1>Productos - comercial_db</h1>
+  <p id="estado">Cargando datos...</p>
+
+  <div id="error"></div>
+
+  <table>
+    <thead>
+      <tr>
+        <th>ID</th>
+        <th>Nombre</th>
+        <th>Categoría</th>
+        <th class="num">Precio (COP)</th>
+        <th class="centro">Stock</th>
+        <th>Proveedor</th>
+      </tr>
+    </thead>
+    <tbody id="tabla-productos">
+      <tr>
+        <td colspan="6" class="centro">Cargando...</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <script>
+    const formatoCOP = new Intl.NumberFormat('es-CO', {
+      style: 'currency',
+      currency: 'COP',
+      minimumFractionDigits: 0
+    });
+
+    async function cargarProductos() {
+      const tbody = document.getElementById('tabla-productos');
+      const estado = document.getElementById('estado');
+      const divError = document.getElementById('error');
+
+      try {
+        const res = await fetch('/api/productos');
+        if (!res.ok) throw new Error('Error HTTP ' + res.status);
+        const productos = await res.json();
+
+        estado.textContent = 'Total de registros: ' + productos.length;
+
+        if (productos.length === 0) {
+          tbody.innerHTML = '<tr><td colspan="6" class="centro">No hay productos registrados.</td></tr>';
+          return;
+        }
+
+        tbody.innerHTML = productos.map(p => `
+          <tr>
+            <td>${p._id ?? ''}</td>
+            <td>${p.nombre ?? ''}</td>
+            <td>${p.categoria ?? ''}</td>
+            <td class="num">${typeof p.precio === 'number' ? formatoCOP.format(p.precio) : p.precio}</td>
+            <td class="centro">${p.stock ?? 0}</td>
+            <td>${p.proveedor ?? ''}</td>
+          </tr>
+        `).join('');
+      } catch (err) {
+        estado.textContent = 'Error al cargar los datos.';
+        divError.style.display = 'block';
+        divError.textContent = 'No se pudo conectar con el servidor: ' + err.message;
+        tbody.innerHTML = '<tr><td colspan="6" class="centro">Sin datos</td></tr>';
+      }
+    }
+
+    cargarProductos();
+  </script>
+</body>
+</html>
